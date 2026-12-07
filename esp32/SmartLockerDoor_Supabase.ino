@@ -484,15 +484,15 @@ void loop() {
 
   unsigned long currentMillis = millis();
 
-  // Only track door open/close transitions while unlocked (prevents false logs when locked)
-  if (isUnlocked && (currentMillis - lastRelaySwitchMs >= 400)) {
+  // Track door open/close transitions anytime (with 250ms debounce & 400ms relay settle)
+  if (currentMillis - lastRelaySwitchMs >= 400) {
     bool doorNow = isDoorOpen();
     if (doorNow != doorPendingState) {
       doorPendingState = doorNow;
       doorChangeStartMs = currentMillis;
     } else if (doorPendingState != lastDoorOpen && (currentMillis - doorChangeStartMs >= 250)) {
       lastDoorOpen = doorPendingState;
-      Serial.println(lastDoorOpen ? "Door: OPEN" : "Door: CLOSED");
+      Serial.printf("Door: %s (D34=%d)\n", lastDoorOpen ? "OPEN" : "CLOSED", digitalRead(REED_SENSOR_PIN));
       sendTelemetry();
     }
   }

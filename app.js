@@ -2,9 +2,9 @@
 const SUPABASE_URL = 'https://zswccqobhewumsjfakpr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_GgAV3pnRfiJm65wSuxA31g_uJt61WwB';
 
-// Adjust BASE_PRICE_PHP anytime to change your Peso base fee
-const BASE_PRICE_PHP = 50;   // ₱50 base fee per subscription
-const DAILY_RATE_PHP = 25;   // ₱25 per day
+// Adjust DAILY_RATE_PHP anytime to change your Peso daily rate
+const BASE_PRICE_PHP = 0;    // No base/setup fee
+const DAILY_RATE_PHP = 50;   // ₱50 per day
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -212,7 +212,7 @@ async function showLanding() {
   document.getElementById('view-landing').classList.remove('hidden');
   const formulaEl = document.getElementById('landing-pricing-formula');
   if (formulaEl) {
-    formulaEl.textContent = `Base fee ${fmtPhp(BASE_PRICE_PHP)} + ${fmtPhp(DAILY_RATE_PHP)} per day. Pick 3, 7, 15, 30, or any custom number of days.`;
+    formulaEl.textContent = `${fmtPhp(DAILY_RATE_PHP)} per day. Pick 3, 7, 15, 30, or any custom number of days.`;
   }
   renderLandingPlans();
   refreshIcons();
@@ -231,7 +231,7 @@ function renderLandingPlans() {
           <span class="text-4xl font-extrabold tracking-[-.04em] text-navy-950 dark:text-white">${fmtPhp(total)}</span>
           <span class="text-sm text-slate-500">/ ${plan.days} days</span>
         </div>
-        <p class="mt-1 text-xs text-slate-400">Base ${fmtPhp(BASE_PRICE_PHP)} + ${plan.days} × ${fmtPhp(DAILY_RATE_PHP)}/day</p>
+        <p class="mt-1 text-xs text-slate-400">${plan.days} × ${fmtPhp(DAILY_RATE_PHP)}/day</p>
         <ul class="mt-5 space-y-3 border-t border-slate-100 pt-5 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
           ${plan.features.map(f => `<li class="flex items-center gap-2.5"><i data-lucide="check" class="size-4 text-teal-600 shrink-0"></i><span>${f}</span></li>`).join('')}
         </ul>
@@ -425,9 +425,9 @@ function updateRequestPricePreview() {
   const formulaEl = document.getElementById('u-req-formula');
   const totalEl = document.getElementById('u-req-total-php');
   const rateLabel = document.getElementById('u-req-rate-label');
-  if (formulaEl) formulaEl.textContent = `Base ${fmtPhp(BASE_PRICE_PHP)} + ${days} × ${fmtPhp(DAILY_RATE_PHP)}`;
+  if (formulaEl) formulaEl.textContent = `${days} × ${fmtPhp(DAILY_RATE_PHP)}/day`;
   if (totalEl) totalEl.textContent = fmtPhp(total);
-  if (rateLabel) rateLabel.textContent = `Base ${fmtPhp(BASE_PRICE_PHP)} + ${fmtPhp(DAILY_RATE_PHP)}/day • Pay Admin in person`;
+  if (rateLabel) rateLabel.textContent = `${fmtPhp(DAILY_RATE_PHP)}/day • Pay Admin in person`;
 }
 
 async function handleSubmitSubscriptionRequest(customDays = null) {
@@ -499,7 +499,7 @@ function openUserRenewModal() {
       </label>
       <div class="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800">
         <div class="flex justify-between text-xs text-slate-500">
-          <span id="m-renew-formula">Base ${fmtPhp(BASE_PRICE_PHP)} + 30 × ${fmtPhp(DAILY_RATE_PHP)}</span>
+          <span id="m-renew-formula">30 × ${fmtPhp(DAILY_RATE_PHP)}/day</span>
           <span>Pay Admin in person</span>
         </div>
         <div class="mt-1 flex items-baseline justify-between">
@@ -517,7 +517,7 @@ function openUserRenewModal() {
 
 function updateRenewModalPrice() {
   const days = Math.max(1, Math.min(365, parseInt(document.getElementById('m-renew-days')?.value, 10) || 1));
-  document.getElementById('m-renew-formula').textContent = `Base ${fmtPhp(BASE_PRICE_PHP)} + ${days} × ${fmtPhp(DAILY_RATE_PHP)}`;
+  document.getElementById('m-renew-formula').textContent = `${days} × ${fmtPhp(DAILY_RATE_PHP)}/day`;
   document.getElementById('m-renew-total').textContent = fmtPhp(calcPricePhp(days));
 }
 
@@ -704,7 +704,7 @@ async function loadUserDashboard() {
       document.getElementById('u-side-plan').textContent = `Pending (${reqDays} days)`;
       document.getElementById('u-pending-days').textContent = `${reqDays}-Day Locker Pass`;
       document.getElementById('u-pending-total').textContent = `${fmtPhp(reqTotal)} due in person`;
-      document.getElementById('u-pending-breakdown').textContent = `Base ${fmtPhp(pendingSub.base_price_php ?? BASE_PRICE_PHP)} + ${reqDays} days × ${fmtPhp(pendingSub.daily_rate_php ?? DAILY_RATE_PHP)}/day`;
+      document.getElementById('u-pending-breakdown').textContent = `${reqDays} days × ${fmtPhp(pendingSub.daily_rate_php ?? DAILY_RATE_PHP)}/day`;
     } else {
       requestWrap.classList.remove('hidden');
       if (selectedLandingDays) {
@@ -1156,7 +1156,7 @@ function openApproveRequestModal(subId) {
       </div>` : ''}
       <div class="rounded-xl bg-teal-50/70 p-3.5 text-xs dark:bg-teal-950/40">
         <div class="flex justify-between text-slate-600 dark:text-slate-300">
-          <span id="m-app-formula">Base ${fmtPhp(BASE_PRICE_PHP)} + ${days} × ${fmtPhp(DAILY_RATE_PHP)}</span>
+          <span id="m-app-formula">${days} × ${fmtPhp(DAILY_RATE_PHP)}/day</span>
           <span>In-person payment</span>
         </div>
         <div class="mt-1 flex items-baseline justify-between">
@@ -1200,7 +1200,7 @@ function openApproveRequestModal(subId) {
 
 function updateApproveModalPrice() {
   const days = Math.max(1, Math.min(365, parseInt(document.getElementById('m-app-days')?.value, 10) || 1));
-  document.getElementById('m-app-formula').textContent = `Base ${fmtPhp(BASE_PRICE_PHP)} + ${days} × ${fmtPhp(DAILY_RATE_PHP)}`;
+  document.getElementById('m-app-formula').textContent = `${days} × ${fmtPhp(DAILY_RATE_PHP)}/day`;
   document.getElementById('m-app-total').textContent = fmtPhp(calcPricePhp(days));
 }
 
