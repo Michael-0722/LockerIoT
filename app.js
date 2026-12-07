@@ -1118,6 +1118,45 @@ function renderAdminLogs() {
 }
 
 // ================= ADMIN: APPROVE PAYMENT & PROVISION LOCKER/RFID/PIN =================
+function getRecentScannedRfidUids() {
+  const seen = new Set();
+  const list = [];
+  for (const l of adminData.logs) {
+    if (String(l.method || '').toLowerCase() !== 'rfid') continue;
+    const m = String(l.action || '').match(/\(([0-9A-Fa-f:]{8,})\)/);
+    if (!m) continue;
+    const uid = m[1].toUpperCase();
+    if (!seen.has(uid)) {
+      seen.add(uid);
+      list.push({ uid, when: fmtRelative(l.created_at) });
+      if (list.length >= 3) break;
+    }
+  }
+  return list;
+}
+
+function renderRfidQuickPickHtml(targetInputId) {
+  const scans = getRecentScannedRfidUids();
+  const pills = scans.length === 0
+    ? '<span class="text-[11px] text-slate-400">Tap a blank card on the ESP32 reader, then click Refresh.</span>'
+    : scans.map(s => `<button type="button" onclick="document.getElementById('${targetInputId}').value='${s.uid}'" class="rounded-lg border border-teal-300 bg-teal-50 px-2 py-1 font-mono text-[11px] font-bold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300">${s.uid} <span class="font-sans font-normal opacity-75">(${s.when})</span></button>`).join('');
+  return `
+    <div id="rfid-quick-pick-${targetInputId}" class="mt-2 flex flex-wrap items-center gap-1.5">
+      ${pills}
+      <button type="button" onclick="refreshRecentRfidScans('${targetInputId}')" class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300">↻ Refresh scans</button>
+    </div>
+  `;
+}
+
+async function refreshRecentRfidScans(targetInputId) {
+  if (!requireAdmin()) return;
+  const { data, error } = await sb.from('access_logs').select('*, locker:lockers(locker_code)').order('created_at', { ascending: false }).limit(150);
+  if (error) return showToast(error.message, 'error');
+  adminData.logs = data || [];
+  const wrap = document.getElementById(`rfid-quick-pick-${targetInputId}`);
+  if (wrap) wrap.outerHTML = renderRfidQuickPickHtml(targetInputId);
+}
+
 function openApproveRequestModal(subId) {
   if (!requireAdmin()) return;
   const sub = adminData.subs.find(s => s.id === subId);
@@ -1184,6 +1223,7 @@ function openApproveRequestModal(subId) {
         <input id="m-app-rfid" class="field font-mono uppercase" placeholder="e.g. DE:AD:BE:EF" />
         ${existingCards.length > 0 ? `<span class="mt-1 block text-[11px] font-normal text-slate-400">Active on file: ${existingCards.map(c => escapeHtml(c.uid)).join(', ')}</span>` : ''}
       </label>
+      ${renderRfidQuickPickHtml('m-app-rfid')}
 
       <label class="field-label">
         Set Default Keypad PIN (4–8 digits) ${client?.pin_hash ? '(leave blank to keep existing PIN)' : '(required for keypad)'}
@@ -1385,6 +1425,7 @@ function openManageCredentialsModal(userId) {
             <input id="m-admin-rfid-label" class="field mt-0" placeholder="Label (e.g. Primary)" value="Issued RFID Card" required />
             <input id="m-admin-rfid-uid" class="field mt-0 font-mono uppercase" placeholder="UID (DE:AD:BE:EF)" required />
           </div>
+          ${renderRfidQuickPickHtml('m-admin-rfid-uid')}
           <button type="submit" class="btn-secondary w-full"><i data-lucide="plus" class="size-4"></i> Issue RFID card</button>
         </form>
       </div>

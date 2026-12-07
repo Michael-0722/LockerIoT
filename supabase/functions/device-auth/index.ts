@@ -178,6 +178,17 @@ Deno.serve(async (req) => {
 
     // 3. Ensure locker is assigned to a client with an active subscription
     if (!locker.assigned_user_id) {
+      if (String(body.method || '').toLowerCase() === 'rfid' && body.uid) {
+        const uid = String(body.uid).trim().toUpperCase();
+        await supabase.from('access_logs').insert({
+          user_id: null,
+          locker_id: locker.id,
+          actor_name: 'Unassigned Scan',
+          method: 'rfid',
+          action: `Scanned RFID (${uid}) on unassigned locker`,
+          result: 'failed'
+        });
+      }
       return new Response(JSON.stringify({ authorized: false, reason: 'Locker unassigned' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
