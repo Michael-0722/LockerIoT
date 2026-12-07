@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LockerDoor — Smart IoT Locker Platform</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css" />
+  <style type="text/tailwindcss">
+    @theme {
+      --color-navy-950: #07182c;
+      --color-navy-900: #0b2038;
+      --color-navy-800: #102d4d;
+      --color-navy-700: #173f68;
+      --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    }
+    @custom-variant dark (&:where(.dark, .dark *));
+
+    @layer components {
+      .btn-primary { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-navy-950 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-navy-800 active:scale-[.98] dark:bg-teal-600 dark:hover:bg-teal-500; }
+      .btn-secondary { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-navy-950 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[.98] dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700; }
+      .btn-ghost { @apply inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800; }
+      .icon-button { @apply inline-grid size-10 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-navy-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white; }
+      .nav-link { @apply text-sm font-semibold text-slate-600 transition hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-400; }
+      .eyebrow { @apply flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-teal-700 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-300; }
+      .section-title { @apply text-3xl font-bold tracking-[-.04em] text-navy-950 dark:text-white sm:text-4xl; }
+      .section-copy { @apply max-w-xl text-base leading-7 text-slate-500 dark:text-slate-400; }
+      .feature-card { @apply rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-none; }
+      .feature-card h3 { @apply mt-5 text-base font-bold text-navy-950 dark:text-white; }
+      .feature-card p { @apply mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400; }
+      .feature-icon { @apply grid size-11 place-items-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300; }
+      .card-float { @apply rounded-2xl border border-white/80 bg-white/95 shadow-xl shadow-navy-950/15 backdrop-blur dark:border-slate-700 dark:bg-slate-800/95; }
+      .locker-shell { @apply relative flex h-[430px] w-[310px] flex-col overflow-hidden rounded-[32px] border border-slate-600 bg-gradient-to-br from-slate-700 to-navy-950 shadow-[0_30px_70px_rgba(7,24,44,.25)]; }
+      .step-card { @apply flex gap-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900; }
+      .step-card > span { @apply grid size-10 shrink-0 place-items-center rounded-xl bg-navy-950 text-xs font-bold text-white dark:bg-teal-600; }
+      .step-card h3 { @apply font-bold text-navy-950 dark:text-white; }
+      .step-card p { @apply mt-1 text-sm leading-6 text-slate-500; }
+      .price-card { @apply relative rounded-3xl border border-slate-200 bg-white p-7 dark:border-slate-800 dark:bg-slate-900; }
+      .price-card h3 { @apply text-lg font-bold text-navy-950 dark:text-white; }
+      .price-card-popular { @apply border-2 border-teal-500 shadow-xl shadow-teal-900/10 lg:-translate-y-3; }
+      .popular-label { @apply absolute -top-3 right-6 rounded-full bg-teal-500 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white; }
+      .auth-stat { @apply flex flex-col rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900; }
+      .auth-stat strong { @apply text-xl text-navy-950 dark:text-white; }
+      .auth-stat span { @apply mt-1 text-xs text-slate-500; }
+      .field-label { @apply block text-xs font-bold text-slate-700 dark:text-slate-300; }
+      .field { @apply mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-navy-950 placeholder:font-normal placeholder:text-slate-400 transition focus:border-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white; }
+      .panel { @apply rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/30 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none; }
+      .panel-head { @apply flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-800; }
+      .panel-head h3, .panel-title { @apply text-sm font-bold text-navy-950 dark:text-white; }
+      .panel-head p, .panel-copy { @apply mt-1 text-xs text-slate-500; }
+      .side-link { @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-navy-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white; }
+      .side-link-active { @apply bg-teal-50 text-teal-800 hover:bg-teal-50 hover:text-teal-800 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-950 dark:hover:text-teal-300; }
+      .page-title { @apply text-2xl font-bold tracking-[-.03em] text-navy-950 dark:text-white sm:text-[28px]; }
+      .page-copy { @apply mt-1.5 text-sm text-slate-500; }
+      .locker-status-card { @apply rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/30 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:to-emerald-950/10 sm:p-7; }
+      .badge { @apply inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold; }
+      .badge-green { @apply bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400; }
+      .badge-amber { @apply bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400; }
+      .badge-red { @apply bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400; }
+      .badge-gray { @apply bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400; }
+      .badge-teal { @apply bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-400; }
+      .badge-navy { @apply bg-slate-100 text-navy-800 dark:bg-slate-800 dark:text-white; }
+      .text-link { @apply inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-600 dark:text-teal-400; }
+      .kpi-card { @apply relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900; }
+      .kpi-card p { @apply mt-5 text-xs font-semibold text-slate-500; }
+      .kpi-card strong { @apply mt-1 block text-2xl font-bold tracking-[-.03em] text-navy-950 dark:text-white; }
+      .kpi-card > span:last-child { @apply mt-2 block text-[11px] text-slate-400; }
+      .kpi-icon { @apply grid size-10 place-items-center rounded-xl; }
+      .kpi-teal { @apply bg-teal-50 text-teal-600 dark:bg-teal-950; }
+      .kpi-blue { @apply bg-blue-50 text-blue-600 dark:bg-blue-950; }
+      .kpi-violet { @apply bg-violet-50 text-violet-600 dark:bg-violet-950; }
+      .kpi-red { @apply bg-red-50 text-red-600 dark:bg-red-950; }
+      .table-wrap { @apply overflow-x-auto; }
+      .table-primary { @apply block text-sm font-semibold text-navy-950 dark:text-white; }
+      .table-secondary { @apply mt-0.5 block text-[11px] text-slate-400; }
+      .avatar { @apply grid size-9 place-items-center rounded-full bg-navy-950 text-[10px] font-bold text-white dark:bg-teal-700; }
+      .method-chip { @apply rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-slate-950">
+  <div id="toast-container"></div>
+
+  <!-- =========================================================================
+       1. LANDING PAGE (Faithful port of src/pages/LandingPage.tsx)
+       ========================================================================= -->
+  <div id="view-landing" class="hidden min-h-screen bg-white dark:bg-slate-950">
+    <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+      <div class="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 lg:px-8">
+        <a href="#" class="flex items-center gap-2.5" onclick="showLanding(); return false;">
+          <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
+            <i data-lucide="lock-keyhole" class="size-[19px]"></i>
+          </span>
+          <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+        </a>
+        <nav class="hidden items-center gap-8 md:flex">
+          <a class="nav-link" href="#features">Features</a>
+          <a class="nav-link" href="#how-it-works">How it works</a>
+          <a class="nav-link" href="#plans">Pricing</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button aria-label="Toggle theme" onclick="toggleDarkMode()" class="icon-button" type="button">
+            <i data-lucide="moon" class="size-[18px] dark:hidden"></i>
+            <i data-lucide="sun" class="size-[18px] hidden dark:block"></i>
+          </button>
+          <button class="btn-ghost hidden sm:inline-flex" onclick="showAuth('login')">Log in</button>
+          <button class="btn-primary" onclick="showAuth('register')">Get started</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="relative overflow-hidden">
+        <div class="hero-grid absolute inset-0 opacity-60 dark:opacity-20"></div>
+        <div class="relative mx-auto grid max-w-7xl gap-14 px-5 py-20 lg:grid-cols-[1.02fr_.98fr] lg:px-8 lg:py-28">
+          <div class="flex flex-col justify-center">
+            <div class="eyebrow w-fit">
+              <span class="size-2 rounded-full bg-teal-500 animate-pulse"></span>
+              Smart security, made simple
+            </div>
+            <h1 class="mt-7 max-w-3xl text-5xl font-bold leading-[1.06] tracking-[-.055em] text-navy-950 dark:text-white sm:text-6xl lg:text-[72px]">
+              Your locker. <span class="text-teal-600 dark:text-teal-400">Always protected.</span>
+            </h1>
+            <p class="mt-6 max-w-xl text-lg leading-8 text-slate-600 dark:text-slate-300">
+              Replace keys with secure RFID and PIN access. Monitor every opening, get real-time alerts, and stay in control from anywhere.
+            </p>
+            <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+              <button class="btn-primary h-12 px-6 text-[15px]" onclick="showAuth('register')">
+                Secure your locker <i data-lucide="arrow-right" class="size-[17px]"></i>
+              </button>
+              <button class="btn-secondary h-12 px-6 text-[15px]" onclick="showAuth('login')">
+                <i data-lucide="eye" class="size-[17px]"></i> Sign in to dashboard
+              </button>
+            </div>
+            <div class="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-2"><i data-lucide="check" class="size-4 text-teal-600"></i> No installation fees</span>
+              <span class="flex items-center gap-2"><i data-lucide="check" class="size-4 text-teal-600"></i> Set up in minutes</span>
+              <span class="flex items-center gap-2"><i data-lucide="check" class="size-4 text-teal-600"></i> Cancel anytime</span>
+            </div>
+          </div>
+
+          <!-- 3D Locker Hardware Shell + Floating Cards -->
+          <div class="relative mx-auto flex w-full max-w-[570px] items-center justify-center lg:justify-end">
+            <div class="absolute left-3 top-14 card-float z-20 flex items-center gap-3 p-3.5 sm:left-0">
+              <span class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+                <i data-lucide="shield-check" class="size-[21px]"></i>
+              </span>
+              <div>
+                <p class="text-xs text-slate-500">Current status</p>
+                <p class="text-sm font-bold text-navy-950 dark:text-white">Securely locked</p>
+              </div>
+            </div>
+
+            <div class="locker-shell">
+              <div class="flex items-center justify-between border-b border-slate-700/70 px-6 py-5">
+                <span class="text-xs font-bold tracking-[.18em] text-slate-300">LOCKER A—12</span>
+                <span class="size-2 rounded-full bg-emerald-400 shadow-[0_0_0_5px_rgba(52,211,153,.12)]"></span>
+              </div>
+              <div class="relative flex flex-1 items-center justify-center">
+                <div class="absolute inset-y-5 left-5 w-px bg-slate-700/60"></div>
+                <div class="grid size-24 place-items-center rounded-full border border-teal-400/20 bg-teal-400/10 text-teal-300 shadow-[0_0_50px_rgba(45,212,191,.12)]">
+                  <i data-lucide="lock-keyhole" class="size-10"></i>
+                </div>
+                <div class="absolute right-6 top-8 grid grid-cols-3 gap-2">
+                  <span class="size-2 rounded-full bg-slate-600"></span><span class="size-2 rounded-full bg-slate-600"></span><span class="size-2 rounded-full bg-slate-600"></span>
+                  <span class="size-2 rounded-full bg-slate-600"></span><span class="size-2 rounded-full bg-slate-600"></span><span class="size-2 rounded-full bg-slate-600"></span>
+                  <span class="size-2 rounded-full bg-slate-600"></span><span class="size-2 rounded-full bg-slate-600"></span><span class="size-2 rounded-full bg-slate-600"></span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between border-t border-slate-700/70 px-6 py-4 text-xs text-slate-400">
+                <span class="flex items-center gap-2"><i data-lucide="wifi" class="size-3.5 text-teal-400"></i> Online</span>
+                <span>ESP32 SecureCore</span>
+              </div>
+            </div>
+
+            <div class="absolute bottom-8 right-0 card-float z-20 flex items-center gap-3 p-3.5 sm:-right-2">
+              <span class="grid size-10 place-items-center rounded-xl bg-teal-50 text-teal-600">
+                <i data-lucide="fingerprint" class="size-[21px]"></i>
+              </span>
+              <div>
+                <p class="text-xs text-slate-500">Latest access</p>
+                <p class="text-sm font-bold text-navy-950 dark:text-white">RFID • Live</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Section -->
+      <section id="features" class="bg-slate-50 py-24 dark:bg-slate-900/60">
+        <div class="mx-auto max-w-7xl px-5 lg:px-8">
+          <div class="mx-auto max-w-2xl text-center">
+            <div class="eyebrow mx-auto w-fit">Built for peace of mind</div>
+            <h2 class="section-title mt-5">Security you can see and trust</h2>
+            <p class="section-copy mx-auto mt-4">Every detail was designed to keep your belongings protected and you informed.</p>
+          </div>
+          <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <div class="feature-card">
+              <span class="feature-icon"><i data-lucide="fingerprint" class="size-6"></i></span>
+              <h3>Keyless access</h3>
+              <p>Open securely with RFID cards or your personal PIN. No more lost keys.</p>
+            </div>
+            <div class="feature-card">
+              <span class="feature-icon"><i data-lucide="bell" class="size-6"></i></span>
+              <h3>Instant alerts</h3>
+              <p>Know the moment your door is left open or access fails repeatedly.</p>
+            </div>
+            <div class="feature-card">
+              <span class="feature-icon"><i data-lucide="activity" class="size-6"></i></span>
+              <h3>Complete history</h3>
+              <p>A clear timeline of every access attempt, successful or not.</p>
+            </div>
+            <div class="feature-card">
+              <span class="feature-icon"><i data-lucide="wifi" class="size-6"></i></span>
+              <h3>Always connected</h3>
+              <p>Live Wi-Fi health and device status from wherever you are.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works -->
+      <section id="how-it-works" class="py-24 dark:bg-slate-950">
+        <div class="mx-auto max-w-7xl px-5 lg:px-8">
+          <div class="grid gap-14 lg:grid-cols-2 lg:items-center">
+            <div>
+              <div class="eyebrow w-fit">How it works</div>
+              <h2 class="section-title mt-5">Protected in three simple steps</h2>
+              <p class="section-copy mt-4">Purpose-built hardware meets an effortless app, so stronger security never feels complicated.</p>
+            </div>
+            <div class="space-y-4">
+              <div class="step-card"><span>01</span><div><h3>Create account &amp; request days</h3><p>Sign up online and choose how many days you need (Base ₱50 + ₱25/day).</p></div></div>
+              <div class="step-card"><span>02</span><div><h3>Pay Admin &amp; receive credentials</h3><p>Confirm and pay in person at the Admin desk. Admin assigns your locker, RFID card, and default PIN.</p></div></div>
+              <div class="step-card"><span>03</span><div><h3>Unlock &amp; monitor live</h3><p>Tap your RFID card or enter your PIN on the keypad, and track your locker status anytime.</p></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Plans -->
+      <section id="plans" class="bg-slate-50 py-24 dark:bg-slate-900/60">
+        <div class="mx-auto max-w-7xl px-5 lg:px-8">
+          <div class="mx-auto max-w-2xl text-center">
+            <div class="eyebrow mx-auto w-fit">Simple Peso pricing</div>
+            <h2 class="section-title mt-5">Pay only for the days you need</h2>
+            <p id="landing-pricing-formula" class="section-copy mx-auto mt-4">Base fee ₱50 + ₱25 per day. Pick 3, 7, 15, 30, or any custom number of days.</p>
+          </div>
+          <div id="landing-plans-grid" class="mt-14 grid gap-6 lg:grid-cols-3"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       2. AUTH PAGE (Faithful port of src/pages/AuthPage.tsx)
+       ========================================================================= -->
+  <div id="view-auth" class="hidden min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div class="flex h-[72px] items-center justify-between px-5 sm:px-8">
+      <a href="#" class="flex items-center gap-2.5" onclick="showLanding(); return false;">
+        <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
+          <i data-lucide="lock-keyhole" class="size-[19px]"></i>
+        </span>
+        <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="showLanding()" class="btn-ghost text-xs"><i data-lucide="arrow-left" class="size-3.5 mr-1"></i> Back to home</button>
+        <button aria-label="Toggle theme" onclick="toggleDarkMode()" class="icon-button" type="button">
+          <i data-lucide="moon" class="size-[18px] dark:hidden"></i>
+          <i data-lucide="sun" class="size-[18px] hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="mx-auto grid min-h-[calc(100vh-72px)] max-w-6xl items-center gap-12 px-5 pb-12 lg:grid-cols-2">
+      <div class="hidden lg:block">
+        <div class="eyebrow w-fit">Protected by design</div>
+        <h1 id="auth-hero-title" class="mt-5 max-w-lg text-5xl font-bold leading-tight tracking-[-.05em] text-navy-950 dark:text-white">
+          Welcome back to smarter security.
+        </h1>
+        <p class="mt-5 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-300">
+          Monitor your locker, manage secure access, and keep a complete record of every event.
+        </p>
+        <div class="mt-10 grid max-w-md grid-cols-2 gap-4">
+          <div class="auth-stat">
+            <i data-lucide="shield-check" class="mb-5 size-6 text-teal-600"></i>
+            <strong>256-bit</strong>
+            <span>Encrypted access</span>
+          </div>
+          <div class="auth-stat">
+            <i data-lucide="radio" class="mb-5 size-6 text-teal-600"></i>
+            <strong>24 / 7</strong>
+            <span>Live monitoring</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none sm:p-8">
+        <h2 id="auth-title" class="text-2xl font-bold tracking-[-.03em] text-navy-950 dark:text-white">Sign in to LockerDoor</h2>
+        <p id="auth-subtitle" class="mt-2 text-sm text-slate-500">Enter your details to access your locker.</p>
+
+        <form id="auth-form" class="mt-7 space-y-4" onsubmit="handleAuthSubmit(event)">
+          <label id="auth-name-wrap" class="field-label hidden">
+            Full name
+            <input id="auth-name" class="field" placeholder="Jordan Lee" />
+          </label>
+          <label class="field-label">
+            Email address
+            <input id="auth-email" class="field" type="email" placeholder="you@example.com" required />
+          </label>
+          <label class="field-label">
+            Password
+            <div class="relative">
+              <input id="auth-password" class="field pr-11" type="password" placeholder="••••••••" required minlength="6" />
+              <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-5 text-slate-400 hover:text-slate-600">
+                <i data-lucide="eye" class="size-[18px]"></i>
+              </button>
+            </div>
+          </label>
+
+          <div id="auth-login-extras" class="space-y-4">
+            <div class="flex items-center justify-between text-sm">
+              <label class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <input type="checkbox" class="accent-teal-600" checked /> Remember me
+              </label>
+              <button type="button" onclick="handleForgotPassword()" class="font-semibold text-teal-700 dark:text-teal-400">
+                Forgot password?
+              </button>
+            </div>
+          </div>
+
+          <p id="auth-error" class="hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"></p>
+
+          <button id="auth-submit-btn" type="submit" class="btn-primary h-11 w-full justify-center">
+            <span>Sign in securely</span>
+            <i data-lucide="arrow-right" class="size-4"></i>
+          </button>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-slate-500">
+          <span id="auth-switch-text">New to LockerDoor?</span>
+          <button type="button" id="auth-switch-link" onclick="toggleAuthMode()" class="ml-1 font-bold text-teal-700 dark:text-teal-400">Create account</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       3. USER DASHBOARD SHELL (Faithful port of src/pages/UserDashboard.tsx)
+       ========================================================================= -->
+  <div id="view-user" class="hidden">
+    <div class="min-h-screen bg-slate-50 dark:bg-slate-950 lg:flex">
+    <aside class="flex w-full flex-col justify-between border-b border-slate-200 bg-white px-4 py-5 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+      <div>
+        <div class="flex items-center justify-between px-2">
+          <div class="flex items-center gap-2.5">
+            <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
+              <i data-lucide="lock-keyhole" class="size-[19px]"></i>
+            </span>
+            <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+          </div>
+          <button onclick="toggleDarkMode()" class="icon-button lg:hidden"><i data-lucide="moon" class="size-4"></i></button>
+        </div>
+
+        <div class="mt-5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+          <p id="u-side-subtitle" class="text-xs font-bold text-navy-950 dark:text-white">Locker —</p>
+          <p id="u-side-plan" class="mt-0.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">Checking plan...</p>
+        </div>
+
+        <nav class="mt-5 space-y-1">
+          <button class="side-link side-link-active" onclick="setUserTab('Dashboard', this)">
+            <i data-lucide="layout-dashboard" class="size-[18px]"></i> Dashboard
+          </button>
+          <button class="side-link" onclick="setUserTab('Access', this)">
+            <i data-lucide="key-round" class="size-[18px]"></i> Access methods
+          </button>
+          <button class="side-link" onclick="setUserTab('Activity', this)">
+            <i data-lucide="activity" class="size-[18px]"></i> Activity
+          </button>
+          <button class="side-link" onclick="setUserTab('Settings', this)">
+            <i data-lucide="settings" class="size-[18px]"></i> Settings
+          </button>
+        </nav>
+      </div>
+
+      <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span id="u-avatar" class="avatar">US</span>
+          <div class="min-w-0">
+            <p id="u-profile-name" class="truncate text-xs font-bold text-navy-950 dark:text-white">User</p>
+            <p class="text-[11px] text-slate-400">Subscriber</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button onclick="toggleDarkMode()" class="icon-button hidden lg:inline-grid" title="Toggle theme"><i data-lucide="moon" class="size-4"></i></button>
+          <button onclick="signOut()" class="icon-button text-red-500 hover:text-red-600" title="Sign out"><i data-lucide="log-out" class="size-4"></i></button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-5 sm:p-8 lg:p-10">
+      <div class="mx-auto max-w-[1280px]">
+        <!-- Tab 1: User Dashboard Home -->
+        <div id="user-tab-Dashboard" class="user-tab">
+          <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <h2 id="u-greeting" class="page-title">Good day</h2>
+              <p class="page-copy">Here’s what’s happening with your locker today.</p>
+            </div>
+            <button type="button" onclick="loadUserDashboard()" class="flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-navy-950 dark:hover:text-white">
+              <i data-lucide="refresh-ccw" class="size-3.5"></i> Live via Realtime
+            </button>
+          </div>
+
+          <div id="u-flow-stepper" class="hidden mb-5 grid gap-2 sm:grid-cols-3">
+            <div id="u-step-1" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+              <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-teal-600 text-xs font-bold text-white">1</span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-navy-950 dark:text-white">Request days</p>
+                <p class="truncate text-[11px] text-slate-400">Pick plan &amp; submit</p>
+              </div>
+            </div>
+            <div id="u-step-2" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+              <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-200 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">2</span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-navy-950 dark:text-white">Pay Admin in person</p>
+                <p class="truncate text-[11px] text-slate-400">Get locker, RFID &amp; PIN</p>
+              </div>
+            </div>
+            <div id="u-step-3" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+              <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-200 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">3</span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-navy-950 dark:text-white">Unlock &amp; monitor</p>
+                <p class="truncate text-[11px] text-slate-400">Tap RFID or enter PIN</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="u-blocked-banner" class="hidden mb-5 flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-3">
+              <i data-lucide="shield-alert" class="mt-0.5 size-5 shrink-0 text-red-600"></i>
+              <div>
+                <p id="u-blocked-title" class="font-bold">Locker access is inactive</p>
+                <p id="u-blocked-msg" class="mt-0.5 text-xs">Activate or renew a subscription to enable RFID and keypad access.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid gap-5 xl:grid-cols-[1.4fr_.8fr]">
+            <!-- Primary Locker Status Card (Shown when client has active locker) -->
+            <div id="u-locker-card" class="locker-status-card">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <p class="text-xs font-bold uppercase tracking-[.14em] text-slate-500">Primary locker</p>
+                    <span id="u-status-badge" class="badge badge-gray">Loading</span>
+                  </div>
+                  <h3 id="u-locker-title" class="mt-2 text-2xl font-bold text-navy-950 dark:text-white">Locker —</h3>
+                  <p id="u-locker-loc" class="mt-1 text-sm text-slate-500">—</p>
+                </div>
+                <span class="badge badge-gray">View only</span>
+              </div>
+
+              <div class="mt-8 grid gap-8 sm:grid-cols-[220px_1fr] sm:items-center">
+                <div id="u-ring-outer" class="relative mx-auto grid size-48 place-items-center rounded-full border-[12px] border-emerald-50 bg-white shadow-inner dark:border-emerald-950 dark:bg-slate-900">
+                  <div id="u-ring-inner" class="grid size-24 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_12px_30px_rgba(16,185,129,.3)]">
+                    <i data-lucide="lock-keyhole" class="size-9"></i>
+                  </div>
+                  <span id="u-ring-pill" class="absolute -bottom-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-bold text-emerald-700 shadow-sm dark:border-emerald-900 dark:bg-slate-800 dark:text-emerald-400">
+                    SECURE
+                  </span>
+                </div>
+
+                <div>
+                  <h4 id="u-headline" class="text-xl font-bold text-navy-950 dark:text-white">Checking device...</h4>
+                  <p id="u-subtext" class="mt-1.5 text-sm leading-6 text-slate-500">Real-time lock and door telemetry synced from your ESP32 unit.</p>
+                  <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                      <div class="flex items-center gap-1.5 text-xs text-slate-500"><i data-lucide="wifi" class="size-3.5"></i> Status</div>
+                      <p id="u-mini-online" class="mt-1 text-sm font-bold text-navy-950 dark:text-white">—</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                      <div class="flex items-center gap-1.5 text-xs text-slate-500"><i data-lucide="door-open" class="size-3.5"></i> Door</div>
+                      <p id="u-mini-door" class="mt-1 text-sm font-bold text-navy-950 dark:text-white">—</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                      <div class="flex items-center gap-1.5 text-xs text-slate-500"><i data-lucide="signal" class="size-3.5"></i> Wi-Fi</div>
+                      <p id="u-mini-rssi" class="mt-1 text-sm font-bold text-navy-950 dark:text-white">—</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                      <div class="flex items-center gap-1.5 text-xs text-slate-500"><i data-lucide="clock-3" class="size-3.5"></i> Seen</div>
+                      <p id="u-mini-seen" class="mt-1 text-sm font-bold text-navy-950 dark:text-white">—</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hardware Quick Guide Card (Shown during onboarding before locker is active) -->
+            <div id="u-howto-card" class="hidden panel p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-[.14em] text-teal-700 dark:text-teal-400">How your locker works</span>
+                  <span class="badge badge-teal">ESP32 SmartLocker</span>
+                </div>
+                <h3 class="mt-3 text-xl font-bold text-navy-950 dark:text-white">Rent &amp; unlock in 3 steps</h3>
+                <p class="mt-1.5 text-sm text-slate-500">Once your in-person payment is confirmed, Admin will assign your physical locker unit and credentials.</p>
+
+                <div class="mt-6 space-y-3">
+                  <div class="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300"><i data-lucide="nfc" class="size-4"></i></span>
+                    <div>
+                      <p class="text-xs font-bold text-navy-950 dark:text-white">RFID Card Tap</p>
+                      <p class="mt-0.5 text-xs text-slate-500">Tap your Admin-issued RFID card on the RC522 reader to unlock.</p>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300"><i data-lucide="hash" class="size-4"></i></span>
+                    <div>
+                      <p class="text-xs font-bold text-navy-950 dark:text-white">Keypad PIN Entry</p>
+                      <p class="mt-0.5 text-xs text-slate-500">Enter your 4–8 digit PIN followed by <span class="font-mono font-bold">#</span> (press <span class="font-mono font-bold">*</span> to clear).</p>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300"><i data-lucide="lock-keyhole" class="size-4"></i></span>
+                    <div>
+                      <p class="text-xs font-bold text-navy-950 dark:text-white">Auto-Relock &amp; Manual Lock</p>
+                      <p class="mt-0.5 text-xs text-slate-500">Door auto-relocks 5s after closing, or press <span class="font-mono font-bold">D</span> on the keypad to lock immediately.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subscription Card (Handles Request / Pending / Active states) -->
+            <div class="panel flex flex-col justify-between p-6">
+              <!-- State 1: Active Subscription -->
+              <div id="u-sub-active-wrap" class="hidden h-full">
+                <div class="flex h-full flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[.14em] text-slate-500">Subscription</span>
+                    <span id="u-sub-badge" class="badge badge-green">ACTIVE</span>
+                  </div>
+                  <h3 id="u-plan-name" class="mt-3 text-2xl font-bold text-navy-950 dark:text-white">—</h3>
+                  <p id="u-plan-renewal" class="mt-1 text-xs text-slate-500">Expires —</p>
+
+                  <div class="mt-6">
+                    <div class="flex justify-between text-xs font-semibold">
+                      <span class="text-slate-500">Cycle progress</span>
+                      <span id="u-days-left" class="text-teal-700 dark:text-teal-400">— days left</span>
+                    </div>
+                    <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div id="u-days-bar" class="h-full rounded-full bg-teal-500 transition-all" style="width: 60%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="u-active-pending-notice" class="hidden mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold">Renewal pending</span>
+                    <button type="button" onclick="handleCancelPendingRequest()" class="font-bold text-red-600 hover:underline dark:text-red-400">Cancel</button>
+                  </div>
+                  <p id="u-active-pending-text" class="mt-1 leading-5"></p>
+                </div>
+
+                <div class="mt-6 flex flex-col gap-2">
+                  <button id="u-renew-btn" class="btn-primary w-full" onclick="openUserRenewModal()">Request renewal (+days)</button>
+                  <p class="text-center text-[11px] text-slate-400">Renewals are confirmed in person by Admin.</p>
+                </div>
+                </div>
+              </div>
+
+              <!-- State 2: Pending Admin Payment & Confirmation -->
+              <div id="u-sub-pending-wrap" class="hidden h-full">
+                <div class="flex h-full flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[.14em] text-slate-500">Subscription Request</span>
+                    <span class="badge badge-amber"><span class="size-1.5 rounded-full bg-current"></span> PENDING ADMIN</span>
+                  </div>
+                  <h3 id="u-pending-days" class="mt-3 text-2xl font-bold text-navy-950 dark:text-white">— Days</h3>
+                  <p id="u-pending-total" class="mt-1 text-lg font-extrabold text-teal-700 dark:text-teal-400">₱0 due in person</p>
+                  <p id="u-pending-breakdown" class="mt-1 text-xs text-slate-500">Base ₱50 + 0 days × ₱25/day</p>
+
+                  <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs leading-5 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                    <strong>Next step:</strong> Visit the Admin desk to pay in person. Admin will confirm your request and issue your assigned <strong>Locker</strong>, <strong>RFID card</strong>, and <strong>default PIN</strong>.
+                  </div>
+                </div>
+
+                <div class="mt-6">
+                  <button class="btn-secondary w-full text-red-600" onclick="handleCancelPendingRequest()">Cancel request</button>
+                </div>
+                </div>
+              </div>
+
+              <!-- State 3: Unassigned / Request New Subscription -->
+              <div id="u-sub-request-wrap" class="h-full">
+                <div class="flex h-full flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-[.14em] text-slate-500">Request Subscription</span>
+                    <span class="badge badge-gray">Unassigned</span>
+                  </div>
+                  <h3 class="mt-3 text-xl font-bold text-navy-950 dark:text-white">Choose your days</h3>
+                  <p id="u-req-rate-label" class="mt-1 text-xs text-slate-500">Base ₱50 + ₱25/day • Pay Admin in person</p>
+
+                  <div class="mt-4 grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="selectRequestDays(3)" class="req-day-pill rounded-lg border border-slate-200 py-1.5 text-xs font-bold text-slate-600 transition hover:border-teal-500 dark:border-slate-700 dark:text-slate-300" data-days="3">3d</button>
+                    <button type="button" onclick="selectRequestDays(7)" class="req-day-pill rounded-lg border border-slate-200 py-1.5 text-xs font-bold text-slate-600 transition hover:border-teal-500 dark:border-slate-700 dark:text-slate-300" data-days="7">7d</button>
+                    <button type="button" onclick="selectRequestDays(15)" class="req-day-pill rounded-lg border border-slate-200 py-1.5 text-xs font-bold text-slate-600 transition hover:border-teal-500 dark:border-slate-700 dark:text-slate-300" data-days="15">15d</button>
+                    <button type="button" onclick="selectRequestDays(30)" class="req-day-pill rounded-lg border border-teal-500 bg-teal-50 py-1.5 text-xs font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-300" data-days="30">30d</button>
+                  </div>
+
+                  <label class="field-label mt-3">
+                    Custom days (1–365)
+                    <input id="u-req-days-input" type="number" min="1" max="365" value="30" class="field font-mono" oninput="updateRequestPricePreview()" />
+                  </label>
+
+                  <div class="mt-4 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
+                    <div class="flex items-center justify-between text-xs text-slate-500">
+                      <span id="u-req-formula">Base ₱50 + 30 × ₱25</span>
+                      <span class="font-semibold text-slate-400">Cash / In-person</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline justify-between">
+                      <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Total amount due</span>
+                      <strong id="u-req-total-php" class="text-2xl font-extrabold tracking-tight text-navy-950 dark:text-white">₱800</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-5">
+                  <button type="button" class="btn-primary w-full" onclick="handleSubmitSubscriptionRequest()">
+                    Submit subscription request <i data-lucide="arrow-right" class="size-4"></i>
+                  </button>
+                </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity Panel (Limited Client View) -->
+          <div id="u-recent-activity-panel" class="mt-5 panel overflow-hidden">
+            <div class="panel-head">
+              <div><h3>Recent locker activity</h3><p>Latest RFID and keypad events on your assigned locker</p></div>
+              <button class="text-link" onclick="setUserTab('Activity')">View recent 15 <i data-lucide="chevron-right" class="size-3.5"></i></button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Method</th><th>Action</th><th>Result</th></tr></thead>
+                <tbody id="u-recent-logs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Access Methods (STRICTLY READ-ONLY — Admin-Only PIN & RFID Control) -->
+        <div id="user-tab-Access" class="user-tab hidden">
+          <div class="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <h2 class="page-title">Access credentials</h2>
+              <p class="page-copy">View your Admin-issued RFID card and Keypad PIN status.</p>
+            </div>
+            <span class="badge badge-teal"><i data-lucide="shield-check" class="size-3.5"></i> Admin-managed security</span>
+          </div>
+          <div class="grid gap-5 lg:grid-cols-2">
+            <div class="panel overflow-hidden">
+              <div class="panel-head">
+                <div><h3>Issued RFID cards</h3><p>Physical cards assigned to your locker by the Administrator</p></div>
+                <span class="badge badge-gray">Read only</span>
+              </div>
+              <div id="u-rfid-list" class="divide-y divide-slate-100 p-5 dark:divide-slate-800"></div>
+            </div>
+
+            <div class="panel p-6">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="panel-title">Keypad PIN</h3>
+                  <p class="panel-copy">Enter your assigned PIN followed by <span class="font-mono font-bold">#</span> on the locker keypad.</p>
+                </div>
+                <span id="u-pin-status-badge" class="badge badge-gray">Not set</span>
+              </div>
+              <div class="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+                <div class="flex items-start gap-3">
+                  <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                    <i data-lucide="lock-keyhole" class="size-4"></i>
+                  </span>
+                  <div class="text-xs leading-5 text-slate-600 dark:text-slate-300">
+                    <p id="u-pin-updated-text" class="font-semibold text-navy-950 dark:text-white">No default PIN assigned yet.</p>
+                    <p class="mt-1">For locker security, <strong>only the Administrator can set or change your Keypad PIN</strong> and issue/replace RFID cards. Please visit the Admin desk in person if you need a PIN reset.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Limited Activity -->
+        <div id="user-tab-Activity" class="user-tab hidden">
+          <div class="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <h2 class="page-title">Activity history</h2>
+              <p class="page-copy">Recent RFID and keypad access attempts on your assigned locker.</p>
+            </div>
+            <span class="badge badge-gray">Showing latest 15 events</span>
+          </div>
+          <div class="panel overflow-hidden">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Timestamp</th><th>Method</th><th>Action</th><th>Result</th></tr></thead>
+                <tbody id="u-all-logs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Settings -->
+        <div id="user-tab-Settings" class="user-tab hidden">
+          <div class="mb-7">
+            <h2 class="page-title">Settings</h2>
+            <p class="page-copy">Your account details and assigned locker nickname.</p>
+          </div>
+          <div class="grid max-w-2xl gap-5">
+            <div class="panel p-6">
+              <h3 class="panel-title">Account profile</h3>
+              <p class="panel-copy">Managed by your LockerDoor registration. Contact Admin for role or credential changes.</p>
+              <div class="mt-4 grid gap-3 sm:grid-cols-2 text-sm">
+                <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                  <span class="text-xs text-slate-400">Full name</span>
+                  <p id="u-set-fullname" class="mt-0.5 font-semibold text-navy-950 dark:text-white">—</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                  <span class="text-xs text-slate-400">Email address</span>
+                  <p id="u-set-email" class="mt-0.5 font-semibold text-navy-950 dark:text-white truncate">—</p>
+                </div>
+              </div>
+            </div>
+            <div class="panel p-6">
+              <form class="space-y-4" onsubmit="handleUpdateNickname(event)">
+                <label class="field-label">
+                  Locker nickname
+                  <input id="u-set-nickname" class="field" placeholder="e.g. Main Gym Locker" maxlength="40" />
+                </label>
+                <p id="u-set-nickname-hint" class="hidden text-xs text-slate-400">Assign a locker through an approved subscription before setting a nickname.</p>
+                <button id="u-set-nickname-btn" type="submit" class="btn-primary">Save changes</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       4. ADMIN DASHBOARD SHELL (Faithful port of src/pages/AdminDashboard.tsx)
+       ========================================================================= -->
+  <div id="view-admin" class="hidden">
+    <div class="min-h-screen bg-slate-50 dark:bg-slate-950 lg:flex">
+    <aside class="flex w-full flex-col justify-between border-b border-slate-200 bg-white px-4 py-5 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+      <div>
+        <div class="flex items-center justify-between px-2">
+          <div class="flex items-center gap-2.5">
+            <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
+              <i data-lucide="lock-keyhole" class="size-[19px]"></i>
+            </span>
+            <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+          </div>
+          <button onclick="toggleDarkMode()" class="icon-button lg:hidden"><i data-lucide="moon" class="size-4"></i></button>
+        </div>
+
+        <div class="mt-5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+          <p class="text-xs font-bold text-navy-950 dark:text-white">LockerDoor administration</p>
+          <p class="mt-0.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">Super admin</p>
+        </div>
+
+        <nav class="mt-5 space-y-1">
+          <button class="side-link side-link-active" onclick="setAdminTab('Overview', this)"><i data-lucide="gauge" class="size-[18px]"></i> Overview</button>
+          <button class="side-link" onclick="setAdminTab('Users', this)">
+            <i data-lucide="users" class="size-[18px]"></i>
+            <span class="flex-1 text-left">Clients &amp; requests</span>
+            <span id="a-nav-pending-count" class="hidden rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">0</span>
+          </button>
+          <button class="side-link" onclick="setAdminTab('Lockers', this)"><i data-lucide="lock-keyhole" class="size-[18px]"></i> Lockers</button>
+          <button class="side-link" onclick="setAdminTab('Audit', this)"><i data-lucide="file-clock" class="size-[18px]"></i> Audit logs</button>
+          <button class="side-link" onclick="setAdminTab('Alerts', this)">
+            <i data-lucide="shield-alert" class="size-[18px]"></i>
+            <span class="flex-1 text-left">Alerts</span>
+            <span id="a-nav-alert-count" class="hidden rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span class="avatar">AD</span>
+          <div class="min-w-0">
+            <p id="a-profile-name" class="truncate text-xs font-bold text-navy-950 dark:text-white">Admin</p>
+            <p class="text-[11px] text-slate-400">Administrator</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button onclick="toggleDarkMode()" class="icon-button hidden lg:inline-grid" title="Toggle theme"><i data-lucide="moon" class="size-4"></i></button>
+          <button onclick="signOut()" class="icon-button text-red-500 hover:text-red-600" title="Sign out"><i data-lucide="log-out" class="size-4"></i></button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-5 sm:p-8 lg:p-10">
+      <div class="mx-auto max-w-[1400px]">
+        <!-- Admin Tab 1: Overview (KPIs + 7-Day Bar Chart + Donut Chart + Recent Alerts) -->
+        <div id="admin-tab-Overview" class="admin-tab">
+          <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <h2 class="page-title">System overview</h2>
+              <p class="page-copy">Monitor devices, access, and subscriptions across LockerDoor.</p>
+            </div>
+            <button type="button" onclick="loadAdminDashboard()" class="flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-navy-950 dark:hover:text-white">
+              <i data-lucide="refresh-ccw" class="size-3.5"></i> Refresh metrics
+            </button>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="kpi-card">
+              <span class="kpi-icon kpi-teal"><i data-lucide="lock-keyhole" class="size-5"></i></span>
+              <p>Online lockers</p>
+              <strong id="a-kpi-lockers">0</strong>
+              <span id="a-kpi-lockers-sub">0 total registered</span>
+            </div>
+            <div class="kpi-card cursor-pointer transition hover:border-amber-300" onclick="setAdminTab('Users')">
+              <span class="kpi-icon bg-amber-50 text-amber-600 dark:bg-amber-950"><i data-lucide="clock-3" class="size-5"></i></span>
+              <p>Pending requests</p>
+              <strong id="a-kpi-pending">0</strong>
+              <span id="a-kpi-pending-sub">Awaiting payment &amp; setup</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-icon kpi-violet"><i data-lucide="activity" class="size-5"></i></span>
+              <p>Access events</p>
+              <strong id="a-kpi-events">0</strong>
+              <span>Who, when &amp; status trail</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-icon kpi-red"><i data-lucide="shield-alert" class="size-5"></i></span>
+              <p>Open alerts</p>
+              <strong id="a-kpi-alerts">0</strong>
+              <span id="a-kpi-alerts-sub">0 critical</span>
+            </div>
+          </div>
+
+          <!-- Pending Subscription Requests Queue (Shown when pending > 0) -->
+          <div id="a-overview-pending-panel" class="hidden mt-5 panel overflow-hidden border-amber-200 dark:border-amber-900/60">
+            <div class="panel-head bg-amber-50/50 dark:bg-amber-950/20">
+              <div>
+                <h3 class="flex items-center gap-2"><i data-lucide="wallet" class="size-4 text-amber-600"></i> Pending subscription requests</h3>
+                <p>Confirm in-person Peso payment, assign a locker, and issue RFID &amp; default PIN</p>
+              </div>
+              <span id="a-overview-pending-badge" class="badge badge-amber">0 pending</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Client</th><th>Requested Days</th><th>Amount Due (₱)</th><th>Submitted</th><th>Action</th></tr></thead>
+                <tbody id="a-overview-pending-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 7-Day Bar Chart + Subscription Donut Chart -->
+          <div class="mt-5 grid gap-5 xl:grid-cols-[1.55fr_.75fr]">
+            <div class="panel p-5 sm:p-6">
+              <div class="flex items-start justify-between">
+                <div>
+                  <h3 class="panel-title">Access activity</h3>
+                  <p class="panel-copy">Successful and failed attempts over 7 days</p>
+                </div>
+                <span class="badge badge-teal">Last 7 days</span>
+              </div>
+              <div id="a-7day-chart" class="mt-6 flex h-44 items-end justify-between gap-2 pt-4"></div>
+            </div>
+
+            <div class="panel p-5 sm:p-6">
+              <h3 class="panel-title">Subscriptions</h3>
+              <p class="panel-copy">Status distribution across clients</p>
+              <div id="a-donut-wrap" class="my-5 flex items-center justify-center"></div>
+              <div id="a-plan-legend" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- Live Locker Activity (Who, When, Status) + Recent Security Alerts -->
+          <div class="mt-5 grid gap-5 xl:grid-cols-2">
+            <div class="panel overflow-hidden">
+              <div class="panel-head">
+                <div><h3>Live locker activity</h3><p>Who accessed which locker, when, and status</p></div>
+                <button class="text-link" onclick="setAdminTab('Audit')">Full logs <i data-lucide="chevron-right" class="size-3.5"></i></button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Who</th><th>Locker</th><th>When</th><th>Status</th></tr></thead>
+                  <tbody id="a-overview-activity"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel overflow-hidden">
+              <div class="panel-head">
+                <div><h3>Recent security alerts</h3><p>Events that may need attention</p></div>
+                <button class="text-link" onclick="setAdminTab('Alerts')">View all <i data-lucide="chevron-right" class="size-3.5"></i></button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Alert</th><th>Locker</th><th>Message</th><th>Time</th><th>Severity</th></tr></thead>
+                  <tbody id="a-overview-alerts"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Tab 2: Clients & Pending Requests -->
+        <div id="admin-tab-Users" class="admin-tab hidden">
+          <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div><h2 class="page-title">Clients &amp; subscription requests</h2><p class="page-copy">Approve in-person payments, assign lockers, issue RFID cards, and manage Keypad PINs.</p></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="a-user-filter" class="field mt-0 w-44" onchange="renderAdminUsers()">
+                <option value="clients">All clients</option>
+                <option value="pending">Pending requests</option>
+                <option value="active">Active plans</option>
+                <option value="inactive">Expired / Revoked</option>
+                <option value="all">Include admins</option>
+              </select>
+              <input id="a-user-search" class="field mt-0 w-56" placeholder="Search name or email..." oninput="renderAdminUsers()" />
+            </div>
+          </div>
+
+          <div id="a-users-pending-panel" class="hidden mb-6 panel overflow-hidden border-amber-200 dark:border-amber-900/60">
+            <div class="panel-head bg-amber-50/50 dark:bg-amber-950/20">
+              <div><h3>Awaiting payment &amp; confirmation</h3><p>Click "Approve &amp; Provision" once the client pays in person</p></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Client</th><th>Days</th><th>Amount Due (₱)</th><th>Submitted</th><th>Action</th></tr></thead>
+                <tbody id="a-users-pending-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel overflow-hidden">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Client</th><th>Locker</th><th>Subscription</th><th>PIN / RFID</th><th>Actions</th></tr></thead>
+                <tbody id="a-users-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Tab 3: Lockers -->
+        <div id="admin-tab-Lockers" class="admin-tab hidden">
+          <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div><h2 class="page-title">Registered lockers</h2><p class="page-copy">ESP32 hardware units, live state, and user assignments.</p></div>
+            <button class="btn-primary" onclick="openRegisterLockerModal()"><i data-lucide="plus" class="size-4"></i> Register locker</button>
+          </div>
+          <div class="panel overflow-hidden">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Code</th><th>Device ID</th><th>Assigned User</th><th>Lock / Door</th><th>Wi-Fi</th><th>Last Seen</th><th>Actions</th></tr></thead>
+                <tbody id="a-lockers-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Tab 4: Audit Logs -->
+        <div id="admin-tab-Audit" class="admin-tab hidden">
+          <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div><h2 class="page-title">Audit logs</h2><p class="page-copy">Append-only ledger of every RFID, keypad, and admin event.</p></div>
+            <div class="flex items-center gap-2">
+              <select id="a-log-filter" class="field mt-0 w-40" onchange="renderAdminLogs()">
+                <option value="all">All events</option>
+                <option value="success">Activity / Granted</option>
+                <option value="failed">Denied only</option>
+              </select>
+              <button class="btn-secondary h-11" onclick="exportAdminLogsCSV()"><i data-lucide="download" class="size-4"></i> Export CSV</button>
+            </div>
+          </div>
+          <div class="panel overflow-hidden">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Timestamp</th><th>Actor</th><th>Locker</th><th>Method</th><th>Action</th><th>Result</th></tr></thead>
+                <tbody id="a-logs-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Tab 5: Alerts -->
+        <div id="admin-tab-Alerts" class="admin-tab hidden">
+          <div class="mb-7"><h2 class="page-title">Security alerts</h2><p class="page-copy">Unresolved hardware, door-ajar, and brute-force alerts.</p></div>
+          <div class="panel overflow-hidden">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Locker</th><th>Severity</th><th>Message</th><th>Action</th></tr></thead>
+                <tbody id="a-alerts-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       5. MODAL CONTAINER
+       ========================================================================= -->
+  <div id="modal-container" class="fixed inset-0 z-[70] hidden bg-navy-950/55 backdrop-blur-sm" onmousedown="closeModal()">
+    <div class="grid min-h-full place-items-center p-4">
+      <div id="modal-box" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900" onmousedown="event.stopPropagation()"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
