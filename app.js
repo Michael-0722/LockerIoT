@@ -874,6 +874,22 @@ function subscribeAdminRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions' }, () => { if (isAdminUser()) loadAdminDashboard(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lockers' }, () => { if (isAdminUser()) loadAdminDashboard(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'alerts' }, () => { if (isAdminUser()) loadAdminDashboard(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'access_logs' }, (payload) => {
+      if (!isAdminUser()) return;
+      const row = payload.new;
+      if (row && String(row.method || '').toLowerCase() === 'rfid') {
+        const m = String(row.action || '').match(/\(([0-9A-Fa-f:]{8,})\)/);
+        if (m) {
+          const uid = m[1].toUpperCase();
+          const target = document.getElementById('m-app-rfid') || document.getElementById('m-admin-rfid-uid');
+          if (target) {
+            target.value = uid;
+            showToast(`Auto-filled scanned RFID: ${uid}`);
+            refreshRecentRfidScans(target.id);
+          }
+        }
+      }
+    })
     .subscribe();
 }
 

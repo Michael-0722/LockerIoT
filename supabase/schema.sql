@@ -220,7 +220,7 @@ GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
 DO $$
 BEGIN
-  ALTER PUBLICATION supabase_realtime ADD TABLE public.lockers, public.subscriptions, public.alerts;
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.lockers, public.subscriptions, public.alerts, public.access_logs;
 EXCEPTION WHEN duplicate_object THEN
   NULL;
 END $$;
