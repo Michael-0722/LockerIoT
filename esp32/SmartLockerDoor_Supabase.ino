@@ -277,6 +277,16 @@ void sendTelemetry() {
   if (!isUnlocked && res.indexOf("\"command\":\"unlock\"") >= 0) {
     Serial.println("Remote Admin Force Open received!");
     unlockDoor("Admin Unlock!");
+  } else if (!isUnlocked && res.indexOf("\"command\":\"scan\"") >= 0) {
+    Serial.println("Remote Admin Scan Mode received!");
+    adminScanMode = true;
+    adminScanStartMs = millis();
+    beep(1, 80);
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("Admin Scan Mode");
+    lcd.setCursor(0, 1);
+    lcd.print("Tap RFID Card...");
   }
 }
 

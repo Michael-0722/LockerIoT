@@ -55,6 +55,7 @@ let subscribedLockerId = null;
 let adminRealtimeChannel = null;
 let isSubmittingRequest = false;
 let selectedLandingDays = null;
+let activeScanLockerId = null;
 
 function clearRoleViews() {
   ['u-recent-logs', 'u-all-logs', 'u-rfid-list',
@@ -1151,13 +1152,36 @@ function getRecentScannedRfidUids() {
   return list;
 }
 
+async function requestLockerScanMode(lockerId) {
+  if (!requireAdmin()) return;
+  if (activeScanLockerId && activeScanLockerId !== lockerId) {
+    await sb.from('lockers').update({ scan_requested: false }).eq('id', activeScanLockerId);
+  }
+  activeScanLockerId = lockerId || null;
+  const hint = document.getElementById('rfid-scan-status');
+  if (!lockerId) {
+    if (hint) hint.textContent = '';
+    return;
+  }
+  const locker = adminData.lockers.find(l => l.id === lockerId);
+  const { error } = await sb.from('lockers').update({ scan_requested: true }).eq('id', lockerId);
+  if (error) {
+    if (hint) hint.textContent = '';
+    return;
+  }
+  if (hint) {
+    hint.textContent = `Locker ${locker?.locker_code || ''} ready — tap RFID card on reader to auto-fill.`;
+  }
+}
+
 function renderRfidQuickPickHtml(targetInputId) {
   const scans = getRecentScannedRfidUids();
   const pills = scans.length === 0
-    ? '<span class="text-[11px] text-slate-400">Tap a card on an unassigned locker (or press A on keypad, then tap) to auto-fill.</span>'
+    ? '<span class="text-[11px] text-slate-400">Tap a card on the selected locker to auto-fill.</span>'
     : scans.map(s => `<button type="button" onclick="document.getElementById('${targetInputId}').value='${s.uid}'" class="rounded-lg border border-teal-300 bg-teal-50 px-2 py-1 font-mono text-[11px] font-bold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300">${s.uid} <span class="font-sans font-normal opacity-75">(${s.when})</span></button>`).join('');
   return `
-    <div id="rfid-quick-pick-${targetInputId}" class="mt-2 flex flex-wrap items-center gap-1.5">
+    <p id="rfid-scan-status" class="mt-1.5 text-[11px] font-semibold text-teal-700 dark:text-teal-400"></p>
+    <div id="rfid-quick-pick-${targetInputId}" class="mt-1.5 flex flex-wrap items-center gap-1.5">
       ${pills}
       <button type="button" onclick="refreshRecentRfidScans('${targetInputId}')" class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300">↻ Refresh scans</button>
     </div>
@@ -1227,7 +1251,7 @@ function openApproveRequestModal(subId) {
 
       <label class="field-label">
         Assign Locker
-        <select id="m-app-locker" class="field" required>
+        <select id="m-app-locker" class="field" required onchange="requestLockerScanMode(this.value)">
           <option value="">-- Select an available locker --</option>
           ${lockerOptions}
         </select>
@@ -1252,6 +1276,7 @@ function openApproveRequestModal(subId) {
       </div>
     </form>
   `);
+  if (currentLocker?.id) requestLockerScanMode(currentLocker.id);
 }
 
 function updateApproveModalPrice() {
@@ -1447,6 +1472,7 @@ function openManageCredentialsModal(userId) {
       </div>
     </div>
   `);
+  if (locker?.id) requestLockerScanMode(locker.id);
 }
 
 async function submitAdminResetPin(e, userId) {
@@ -1955,6 +1981,10 @@ function openModal(title, bodyHtml) {
 }
 
 function closeModal() {
+  if (activeScanLockerId && isAdminUser()) {
+    sb.from('lockers').update({ scan_requested: false }).eq('id', activeScanLockerId);
+    activeScanLockerId = null;
+  }
   document.getElementById('modal-container').classList.add('hidden');
 }
 

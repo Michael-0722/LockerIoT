@@ -115,8 +115,12 @@ Deno.serve(async (req) => {
       if (typeof body.wifi_rssi === 'number') updates.wifi_rssi = body.wifi_rssi;
 
       const shouldRemoteUnlock = Boolean(locker.remote_unlock_requested);
+      const shouldScan = !shouldRemoteUnlock && Boolean(locker.scan_requested);
       if (shouldRemoteUnlock) {
         updates.remote_unlock_requested = false;
+      }
+      if (shouldScan) {
+        updates.scan_requested = false;
       }
 
       await supabase.from('lockers').update(updates).eq('id', locker.id);
@@ -162,8 +166,10 @@ Deno.serve(async (req) => {
         }
       }
 
+      const command = shouldRemoteUnlock ? 'unlock' : (shouldScan ? 'scan' : null);
+
       return new Response(
-        JSON.stringify({ ok: true, command: shouldRemoteUnlock ? 'unlock' : null }),
+        JSON.stringify({ ok: true, command }),
         {
           status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }

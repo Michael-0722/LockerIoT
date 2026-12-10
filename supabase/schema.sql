@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS public.lockers (
   lock_state text NOT NULL DEFAULT 'locked' CHECK (lock_state IN ('locked', 'unlocked')),
   door_state text NOT NULL DEFAULT 'closed' CHECK (door_state IN ('closed', 'open')),
   remote_unlock_requested boolean NOT NULL DEFAULT false,
+  scan_requested boolean NOT NULL DEFAULT false,
   wifi_rssi integer,
   last_seen timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
