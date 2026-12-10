@@ -318,6 +318,7 @@ void denyAlert(String line2) {
   }
 
   delay(800);
+  rfid.PCD_Init();
   showIdleScreen();
 }
 
@@ -554,6 +555,7 @@ void loop() {
   // Periodic heartbeat (paused while user is typing a PIN so keys are never missed)
   if (enteredPin.length() == 0 && (currentMillis - lastHeartbeat >= HEARTBEAT_MS)) {
     lastHeartbeat = currentMillis;
+    if (!isUnlocked) rfid.PCD_Init();
     sendTelemetry();
   }
 }
