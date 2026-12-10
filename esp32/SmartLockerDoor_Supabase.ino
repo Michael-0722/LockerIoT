@@ -31,7 +31,7 @@
 const char* DEFAULT_WIFI_SSID = "YOUR_WIFI_NAME";
 const char* DEFAULT_WIFI_PASS = "YOUR_WIFI_PASSWORD";
 
-const char* SETUP_AP_SSID = "SmartLocker-Setup";
+const char* SETUP_AP_SSID = "SubLock-Setup";
 const char* SETUP_AP_PASS = "12345678";
 
 Preferences prefs;
@@ -39,7 +39,7 @@ WebServer server(80);
 String savedSsid = "";
 String savedPass = "";
 
-// Match these with what Admin registered in the LockerDoor "Lockers" tab:
+// Match these with what Admin registered in the SubLock "Lockers" tab:
 const char* DEVICE_ID      = "LD-ESP32-A15-01";
 const char* DEVICE_API_KEY = "ld_dev_A15_secret";
 
@@ -88,6 +88,8 @@ Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);
 // ================= STATE VARIABLES =================
 String enteredPin = "";
 bool isUnlocked = false;
+bool adminScanMode = false;
+unsigned long adminScanStartMs = 0;
 bool lastDoorOpen = false;
 bool doorWasOpened = false;
 bool doorPendingState = false;
@@ -131,7 +133,7 @@ bool isDoorOpen() {
 void showIdleScreen() {
   lcd.clear();
   lcd.setCursor(0, 0);
-  lcd.print("SmartLocker ESP32");
+  lcd.print("SubLock ESP32");
   lcd.setCursor(0, 1);
   lcd.print(WiFi.status() == WL_CONNECTED ? "Scan Card / PIN" : "WiFi Offline...");
 }
@@ -147,7 +149,7 @@ void startWifiSetupPortal() {
   lcd.setCursor(0, 1);
   lcd.print("192.168.4.1");
 
-  Serial.println("AP Started: SmartLocker-Setup (pass: 12345678)");
+  Serial.println("AP Started: SubLock-Setup (pass: 12345678)");
   Serial.println("Open http://192.168.4.1 to set Wi-Fi");
 
   server.on("/", HTTP_GET, []() {
@@ -155,7 +157,7 @@ void startWifiSetupPortal() {
                   "<style>body{font-family:sans-serif;max-width:360px;margin:40px auto;padding:16px}"
                   "input,button{width:100%;padding:10px;margin:8px 0;box-sizing:border-box;border-radius:8px;border:1px solid #ccc}"
                   "button{background:#0d9488;color:#fff;border:none;font-weight:bold;cursor:pointer}</style></head><body>"
-                  "<h2>SmartLocker Wi-Fi</h2>"
+                  "<h2>SubLock Wi-Fi</h2>"
                   "<form method='POST' action='/save'>"
                   "<label>Wi-Fi Name (SSID)<input name='ssid' value='" + savedSsid + "' required></label>"
                   "<label>Password<input name='pass' type='password' placeholder='Leave blank if open'></label>"
@@ -278,7 +280,9 @@ void sendTelemetry() {
   }
 }
 
-bool verifyWithServer(const String& method, const String& credentialKey, const String& credentialVal) {
+String lastServerResponse = "";
+
+bool verifyWithServer(const String& method, const String& credentialKey, const String& credentialVal, bool scanOnly) {
   lcd.clear();
   lcd.setCursor(0, 0);
   lcd.print("Verifying...");
@@ -290,10 +294,11 @@ bool verifyWithServer(const String& method, const String& credentialKey, const S
                    "\",\"api_key\":\"" + String(DEVICE_API_KEY) +
                    "\",\"method\":\"" + method +
                    "\",\"" + credentialKey + "\":\"" + credentialVal +
+                   (scanOnly ? "\",\"mode\":\"scan" : "") +
                    "\",\"wifi_rssi\":" + String(rssi) + "}";
 
-  String res = postToDeviceAuth(payload);
-  return (res.indexOf("\"authorized\":true") >= 0);
+  lastServerResponse = postToDeviceAuth(payload);
+  return (lastServerResponse.indexOf("\"authorized\":true") >= 0);
 }
 
 void denyAlert(String line2) {
@@ -332,6 +337,8 @@ void lockDoor() {
   digitalWrite(LED_RED_PIN, HIGH);
   delay(150);
   rfid.PCD_Init();
+  lcd.init();
+  lcd.backlight();
   Serial.println("Status: LOCKED");
   sendTelemetry();
   showIdleScreen();
@@ -355,6 +362,14 @@ void unlockDoor(String reasonLine) {
   doorWasOpened = false;
   digitalWrite(RELAY_IN1_PIN, RELAY_UNLOCK);
   lastRelaySwitchMs = millis();
+  delay(100);
+  lcd.init();
+  lcd.backlight();
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("ACCESS GRANTED!");
+  lcd.setCursor(0, 1);
+  lcd.print(reasonLine);
   Serial.println("Status: UNLOCKED (Solenoid Active)");
   sendTelemetry();
 }
@@ -378,8 +393,20 @@ void handleRFID() {
   rfid.PICC_HaltA();
   rfid.PCD_StopCrypto1();
 
-  if (verifyWithServer("rfid", "uid", uidStr)) {
+  bool wasScanMode = adminScanMode;
+  adminScanMode = false;
+
+  if (verifyWithServer("rfid", "uid", uidStr, wasScanMode)) {
     unlockDoor("Card Accepted!");
+  } else if (lastServerResponse.indexOf("\"scan_only\":true") >= 0) {
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("CARD SCANNED!");
+    lcd.setCursor(0, 1);
+    lcd.print("UID:" + uidStr);
+    beep(1, 120);
+    delay(1800);
+    showIdleScreen();
   } else if (lastHttpCode != 200 && lastHttpCode != 403) {
     denyAlert("Err HTTP:" + String(lastHttpCode));
   } else {
@@ -389,7 +416,7 @@ void handleRFID() {
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("SmartLocker ESP32 Starting...");
+  Serial.println("SubLock ESP32 Starting...");
 
   pinMode(RELAY_IN1_PIN, OUTPUT);
   digitalWrite(RELAY_IN1_PIN, RELAY_LOCK);
@@ -406,6 +433,7 @@ void setup() {
   pinMode(REED_SENSOR_PIN, INPUT);
 
   Wire.begin(21, 22);
+  Wire.setClock(100000);
   lcd.init();
   lcd.backlight();
   lcd.setCursor(0, 0);
@@ -438,14 +466,24 @@ void loop() {
 
     if (key == '*') {
       enteredPin = "";
+      adminScanMode = false;
       beep(1, 50);
       lcd.clear();
       lcd.setCursor(0, 0);
       lcd.print("PIN Cleared!");
       delay(700);
       showIdleScreen();
+    } else if (key == 'A' && !isUnlocked && enteredPin.length() == 0) {
+      adminScanMode = true;
+      adminScanStartMs = millis();
+      beep(1, 80);
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("Admin Scan Mode");
+      lcd.setCursor(0, 1);
+      lcd.print("Tap RFID Card...");
     } else if (key == 'D') {
-      if (isUnlocked && !isDoorOpen()) {
+      if (isUnlocked && !lastDoorOpen) {
         beep(1, 80);
         lockDoor();
       }
@@ -453,7 +491,7 @@ void loop() {
       if (enteredPin.length() >= 4) {
         String pinAttempt = enteredPin;
         enteredPin = "";
-        if (verifyWithServer("keypad", "pin", pinAttempt)) {
+        if (verifyWithServer("keypad", "pin", pinAttempt, false)) {
           unlockDoor("PIN Accepted!");
         } else if (lastHttpCode != 200 && lastHttpCode != 403) {
           denyAlert("Err HTTP:" + String(lastHttpCode));
@@ -469,6 +507,7 @@ void loop() {
         enteredPin += key;
         beep(1, 60);
 
+        if (enteredPin.length() == 1) lcd.clear();
         lcd.setCursor(0, 0);
         lcd.print("Enter PIN:      ");
         lcd.setCursor(0, 1);
@@ -476,13 +515,19 @@ void loop() {
         for (unsigned int i = 0; i < enteredPin.length(); i++) {
           masked += "*";
         }
+        while (masked.length() < 16) masked += " ";
         lcd.print(masked);
-        lcd.print("          ");
       }
     }
   }
 
   unsigned long currentMillis = millis();
+
+  // Exit Admin Scan Mode automatically after 15 seconds if no card was tapped
+  if (adminScanMode && (currentMillis - adminScanStartMs >= 15000)) {
+    adminScanMode = false;
+    showIdleScreen();
+  }
 
   // Track door open/close transitions anytime (with 250ms debounce & 400ms relay settle)
   if (currentMillis - lastRelaySwitchMs >= 400) {
@@ -506,8 +551,8 @@ void loop() {
     }
   }
 
-  // Periodic 30-second heartbeat so the website shows "Online"
-  if (currentMillis - lastHeartbeat >= HEARTBEAT_MS) {
+  // Periodic heartbeat (paused while user is typing a PIN so keys are never missed)
+  if (enteredPin.length() == 0 && (currentMillis - lastHeartbeat >= HEARTBEAT_MS)) {
     lastHeartbeat = currentMillis;
     sendTelemetry();
   }

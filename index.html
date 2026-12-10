@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LockerDoor — Smart IoT Locker Platform</title>
+  <title>SubLock — Smart IoT Locker Platform</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -93,7 +93,7 @@
           <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
             <i data-lucide="lock-keyhole" class="size-[19px]"></i>
           </span>
-          <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+          <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">SubLock</span>
         </a>
         <nav class="hidden items-center gap-8 md:flex">
           <a class="nav-link" href="#features">Features</a>
@@ -263,7 +263,7 @@
         <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
           <i data-lucide="lock-keyhole" class="size-[19px]"></i>
         </span>
-        <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+        <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">SubLock</span>
       </a>
       <div class="flex items-center gap-2">
         <button type="button" onclick="showLanding()" class="btn-ghost text-xs"><i data-lucide="arrow-left" class="size-3.5 mr-1"></i> Back to home</button>
@@ -298,7 +298,7 @@
       </div>
 
       <div class="mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/40 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none sm:p-8">
-        <h2 id="auth-title" class="text-2xl font-bold tracking-[-.03em] text-navy-950 dark:text-white">Sign in to LockerDoor</h2>
+        <h2 id="auth-title" class="text-2xl font-bold tracking-[-.03em] text-navy-950 dark:text-white">Sign in to SubLock</h2>
         <p id="auth-subtitle" class="mt-2 text-sm text-slate-500">Enter your details to access your locker.</p>
 
         <form id="auth-form" class="mt-7 space-y-4" onsubmit="handleAuthSubmit(event)">
@@ -340,7 +340,7 @@
         </form>
 
         <p class="mt-6 text-center text-sm text-slate-500">
-          <span id="auth-switch-text">New to LockerDoor?</span>
+          <span id="auth-switch-text">New to SubLock?</span>
           <button type="button" id="auth-switch-link" onclick="toggleAuthMode()" class="ml-1 font-bold text-teal-700 dark:text-teal-400">Create account</button>
         </p>
       </div>
@@ -359,7 +359,7 @@
             <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
               <i data-lucide="lock-keyhole" class="size-[19px]"></i>
             </span>
-            <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+            <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">SubLock</span>
           </div>
           <button onclick="toggleDarkMode()" class="icon-button lg:hidden"><i data-lucide="moon" class="size-4"></i></button>
         </div>
@@ -503,7 +503,7 @@
               <div>
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold uppercase tracking-[.14em] text-teal-700 dark:text-teal-400">How your locker works</span>
-                  <span class="badge badge-teal">ESP32 SmartLocker</span>
+                  <span class="badge badge-teal">ESP32 SubLock</span>
                 </div>
                 <h3 class="mt-3 text-xl font-bold text-navy-950 dark:text-white">Rent &amp; unlock in 3 steps</h3>
                 <p class="mt-1.5 text-sm text-slate-500">Once your in-person payment is confirmed, Admin will assign your physical locker unit and credentials.</p>
@@ -725,7 +725,7 @@
           <div class="grid max-w-2xl gap-5">
             <div class="panel p-6">
               <h3 class="panel-title">Account profile</h3>
-              <p class="panel-copy">Managed by your LockerDoor registration. Contact Admin for role or credential changes.</p>
+              <p class="panel-copy">Managed by your SubLock registration. Contact Admin for role or credential changes.</p>
               <div class="mt-4 grid gap-3 sm:grid-cols-2 text-sm">
                 <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
                   <span class="text-xs text-slate-400">Full name</span>
@@ -766,13 +766,13 @@
             <span class="grid size-9 place-items-center rounded-xl bg-teal-500 text-white shadow-[0_6px_18px_rgba(13,148,136,.25)]">
               <i data-lucide="lock-keyhole" class="size-[19px]"></i>
             </span>
-            <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">LockerDoor</span>
+            <span class="text-[19px] font-bold tracking-[-.04em] text-navy-950 dark:text-white">SubLock</span>
           </div>
           <button onclick="toggleDarkMode()" class="icon-button lg:hidden"><i data-lucide="moon" class="size-4"></i></button>
         </div>
 
         <div class="mt-5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-          <p class="text-xs font-bold text-navy-950 dark:text-white">LockerDoor administration</p>
+          <p class="text-xs font-bold text-navy-950 dark:text-white">SubLock administration</p>
           <p class="mt-0.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">Super admin</p>
         </div>
 
@@ -815,7 +815,7 @@
           <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h2 class="page-title">System overview</h2>
-              <p class="page-copy">Monitor devices, access, and subscriptions across LockerDoor.</p>
+              <p class="page-copy">Monitor devices, access, and subscriptions across SubLock.</p>
             </div>
             <button type="button" onclick="loadAdminDashboard()" class="flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-navy-950 dark:hover:text-white">
               <i data-lucide="refresh-ccw" class="size-3.5"></i> Refresh metrics

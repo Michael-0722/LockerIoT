@@ -176,6 +176,23 @@ Deno.serve(async (req) => {
     if (typeof body.wifi_rssi === 'number') seenUpdate.wifi_rssi = body.wifi_rssi;
     await supabase.from('lockers').update(seenUpdate).eq('id', locker.id);
 
+    // 2.5 Admin Scan-Only Mode (reads UID for provisioning without triggering ACCESS DENIED or alerts)
+    if (body.mode === 'scan' && String(body.method || '').toLowerCase() === 'rfid' && body.uid) {
+      const uid = String(body.uid).trim().toUpperCase();
+      await supabase.from('access_logs').insert({
+        user_id: locker.assigned_user_id || null,
+        locker_id: locker.id,
+        actor_name: 'Admin Scan',
+        method: 'rfid',
+        action: `Scanned RFID (${uid}) for provisioning`,
+        result: 'success'
+      });
+      return new Response(
+        JSON.stringify({ authorized: false, scan_only: true, uid, reason: 'UID scanned for provisioning' }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // 3. Ensure locker is assigned to a client with an active subscription
     if (!locker.assigned_user_id) {
       if (String(body.method || '').toLowerCase() === 'rfid' && body.uid) {
@@ -186,8 +203,12 @@ Deno.serve(async (req) => {
           actor_name: 'Unassigned Scan',
           method: 'rfid',
           action: `Scanned RFID (${uid}) on unassigned locker`,
-          result: 'failed'
+          result: 'success'
         });
+        return new Response(
+          JSON.stringify({ authorized: false, scan_only: true, uid, reason: 'UID scanned for provisioning' }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
       return new Response(JSON.stringify({ authorized: false, reason: 'Locker unassigned' }), {
         status: 403,

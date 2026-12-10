@@ -265,12 +265,12 @@ function toggleAuthMode() {
 function updateAuthUI() {
   const isLogin = authMode === 'login';
   document.getElementById('auth-hero-title').textContent = isLogin ? 'Welcome back to smarter security.' : 'Your keyless future starts here.';
-  document.getElementById('auth-title').textContent = isLogin ? 'Sign in to LockerDoor' : 'Create a client account';
+  document.getElementById('auth-title').textContent = isLogin ? 'Sign in to SubLock' : 'Create a client account';
   document.getElementById('auth-subtitle').textContent = isLogin ? 'Enter your details to access your locker or admin console.' : 'Register as a client, then request your locker subscription.';
   document.getElementById('auth-name-wrap').classList.toggle('hidden', isLogin);
   document.getElementById('auth-login-extras').classList.toggle('hidden', !isLogin);
   document.getElementById('auth-submit-btn').querySelector('span').textContent = isLogin ? 'Sign in securely' : 'Create client account';
-  document.getElementById('auth-switch-text').textContent = isLogin ? 'New to LockerDoor?' : 'Already have an account?';
+  document.getElementById('auth-switch-text').textContent = isLogin ? 'New to SubLock?' : 'Already have an account?';
   document.getElementById('auth-switch-link').textContent = isLogin ? 'Create account' : 'Sign in';
   document.getElementById('auth-error').classList.add('hidden');
 }
@@ -1154,7 +1154,7 @@ function getRecentScannedRfidUids() {
 function renderRfidQuickPickHtml(targetInputId) {
   const scans = getRecentScannedRfidUids();
   const pills = scans.length === 0
-    ? '<span class="text-[11px] text-slate-400">Tap a blank card on the ESP32 reader, then click Refresh.</span>'
+    ? '<span class="text-[11px] text-slate-400">Tap a card on an unassigned locker (or press A on keypad, then tap) to auto-fill.</span>'
     : scans.map(s => `<button type="button" onclick="document.getElementById('${targetInputId}').value='${s.uid}'" class="rounded-lg border border-teal-300 bg-teal-50 px-2 py-1 font-mono text-[11px] font-bold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300">${s.uid} <span class="font-sans font-normal opacity-75">(${s.when})</span></button>`).join('');
   return `
     <div id="rfid-quick-pick-${targetInputId}" class="mt-2 flex flex-wrap items-center gap-1.5">
@@ -1937,7 +1937,7 @@ function exportAdminLogsCSV() {
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'lockerdoor_audit_logs.csv';
+  a.download = 'sublock_audit_logs.csv';
   a.click();
 }
 
