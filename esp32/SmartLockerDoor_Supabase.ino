@@ -277,16 +277,27 @@ void sendTelemetry() {
   if (!isUnlocked && res.indexOf("\"command\":\"unlock\"") >= 0) {
     Serial.println("Remote Admin Force Open received!");
     unlockDoor("Admin Unlock!");
+  } else if (!isUnlocked && res.indexOf("\"command\":\"provisioned\"") >= 0) {
+    Serial.println("Locker provisioned & activated!");
+    adminScanMode = false;
+    beep(2, 100);
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("Provisioned!");
+    lcd.setCursor(0, 1);
+    lcd.print("Locker Activated");
+    delay(2500);
+    showIdleScreen();
   } else if (!isUnlocked && res.indexOf("\"command\":\"scan\"") >= 0) {
-    Serial.println("Remote Admin Scan Mode received!");
+    Serial.println("Locker under provisioning: waiting for RFID tap...");
     adminScanMode = true;
     adminScanStartMs = millis();
     beep(1, 80);
     lcd.clear();
     lcd.setCursor(0, 0);
-    lcd.print("Admin Scan Mode");
+    lcd.print("Provisioning...");
     lcd.setCursor(0, 1);
-    lcd.print("Tap RFID Card...");
+    lcd.print("Tap New RFID...");
   }
 }
 
@@ -490,9 +501,9 @@ void loop() {
       beep(1, 80);
       lcd.clear();
       lcd.setCursor(0, 0);
-      lcd.print("Admin Scan Mode");
+      lcd.print("Provisioning...");
       lcd.setCursor(0, 1);
-      lcd.print("Tap RFID Card...");
+      lcd.print("Tap New RFID...");
     } else if (key == 'D') {
       if (isUnlocked && !lastDoorOpen) {
         beep(1, 80);
@@ -534,8 +545,8 @@ void loop() {
 
   unsigned long currentMillis = millis();
 
-  // Exit Admin Scan Mode automatically after 15 seconds if no card was tapped
-  if (adminScanMode && (currentMillis - adminScanStartMs >= 15000)) {
+  // Exit provisioning scan mode automatically after 30 seconds if no card was tapped
+  if (adminScanMode && (currentMillis - adminScanStartMs >= 30000)) {
     adminScanMode = false;
     showIdleScreen();
   }

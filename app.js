@@ -1330,7 +1330,7 @@ async function submitApproveRequest(e, subId, userId) {
       status: 'active',
       start_date: existingActiveSub ? existingActiveSub.start_date : nowIso,
       renewal_date: renewalIso,
-      requested_days: existingActiveSub ? (Number(existingActiveSub.requested_days || 0) + days) : days,
+      requested_days: Math.min(365, existingActiveSub ? (Number(existingActiveSub.requested_days || 0) + days) : days),
       base_price_php: BASE_PRICE_PHP,
       daily_rate_php: DAILY_RATE_PHP,
       total_price_php: total,
@@ -1345,7 +1345,11 @@ async function submitApproveRequest(e, subId, userId) {
       const { error: unassignErr } = await sb.from('lockers').update({ assigned_user_id: null }).eq('id', oldLocker.id);
       if (unassignErr) throw unassignErr;
     }
-    const { error: lockErr } = await sb.from('lockers').update({ assigned_user_id: userId }).eq('id', lockerId);
+    const { error: lockErr } = await sb.from('lockers').update({
+      assigned_user_id: userId,
+      scan_requested: false,
+      provision_notice: true
+    }).eq('id', lockerId);
     if (lockErr) throw lockErr;
 
     // 3. Issue or reactivate RFID card if provided

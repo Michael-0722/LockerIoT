@@ -115,9 +115,13 @@ Deno.serve(async (req) => {
       if (typeof body.wifi_rssi === 'number') updates.wifi_rssi = body.wifi_rssi;
 
       const shouldRemoteUnlock = Boolean(locker.remote_unlock_requested);
-      const shouldScan = !shouldRemoteUnlock && Boolean(locker.scan_requested);
+      const shouldProvisioned = !shouldRemoteUnlock && Boolean(locker.provision_notice);
+      const shouldScan = !shouldRemoteUnlock && !shouldProvisioned && Boolean(locker.scan_requested);
       if (shouldRemoteUnlock) {
         updates.remote_unlock_requested = false;
+      }
+      if (shouldProvisioned) {
+        updates.provision_notice = false;
       }
       if (shouldScan) {
         updates.scan_requested = false;
@@ -166,7 +170,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      const command = shouldRemoteUnlock ? 'unlock' : (shouldScan ? 'scan' : null);
+      const command = shouldRemoteUnlock ? 'unlock' : (shouldProvisioned ? 'provisioned' : (shouldScan ? 'scan' : null));
 
       return new Response(
         JSON.stringify({ ok: true, command }),
